@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>勞資爭議代辦 Agent — Demo</title>
+<style>
+  :root {
+    --bg: #0C1A2B;
+    --card: #132840;
+    --accent: #4CC9F0;
+    --ok: #4ADE80;
+    --warn: #F87171;
+    --text: #E8EEF5;
+    --muted: #93A5BA;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+    line-height: 1.5;
+  }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid #1F3A55;
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 10px; color: var(--accent); }
+  .step-num {
+    display: inline-block; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent); color: #06121F; text-align: center;
+    font-size: 12px; line-height: 20px; margin-right: 6px; font-weight: bold;
+  }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+  input, textarea, select {
+    width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #2A4A6B;
+    background: #0F2138; color: var(--text); font-size: 13px;
+  }
+  textarea { min-height: 60px; resize: vertical; }
+  button {
+    margin-top: 10px; padding: 8px 14px; border-radius: 6px; border: none;
+    background: var(--accent); color: #06121F; font-weight: bold; cursor: pointer;
+    font-size: 13px;
+  }
+  button:hover { opacity: 0.9; }
+  button.danger { background: var(--warn); }
+  .result {
+    margin-top: 10px; padding: 8px; background: #0A1830; border-radius: 6px;
+    font-size: 12px; white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow: auto;
+  }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+  .badge.ok { background: rgba(74,222,128,0.15); color: var(--ok); }
+  .badge.warn { background: rgba(248,113,113,0.15); color: var(--warn); }
+  .full { grid-column: 1 / -1; }
+  .audit-entry { border-left: 2px solid var(--accent); padding-left: 8px; margin-bottom: 8px; font-size: 12px; }
+  .audit-entry .actor { color: var(--accent); font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>🛡️ 勞資爭議代辦 Agent — Demo</h1>
+<div class="sub">Trustworthy AI Hackathon 2026 · Principal / Authorization / Tool·Action / Policy Gate / Audit Log / Expiry·Revocation</div>
+
+<div class="grid">
+
+  <div class="card">
+    <h2><span class="step-num">1</span>建立 Principal（勞工本人）</h2>
+    <label>姓名</label>
+    <input id="p-name" value="王小明" />
+    <label>Email</label>
+    <input id="p-email" value="worker@example.com" />
+    <button onclick="createPrincipal()">建立 Principal</button>
+    <div class="result" id="p-result">尚未建立</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step-num">2</span>授權 Agent（Authorization）</h2>
+    <label>授權範圍 scope（逗號分隔）</label>
+    <input id="a-scope" value="collect_evidence,verify_integrity,draft_application,submit_application" />
+    <label>有效時數</label>
+    <input id="a-hours" type="number" value="72" />
+    <button onclick="createAuthorization()">建立授權</button>
+    <button class="danger" onclick="revokeAuthorization()">撤銷授權</button>
+    <div class="result" id="a-result">尚未授權</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step-num">3</span>Agent 蒐集證據</h2>
+    <label>證據類型</label>
+    <select id="e-kind">
+      <option value="chat_log">對話紀錄 chat_log</option>
+      <option value="attendance">出勤資料 attendance</option>
+      <option value="other">其他 other</option>
+    </select>
+    <label>選擇檔案</label>
+    <input id="e-file" type="file" />
+    <button onclick="uploadEvidence()">上傳並計算雜湊</button>
+    <div class="result" id="e-result">尚未上傳</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step-num">4</span>驗證證據完整性</h2>
+    <label>Evidence ID</label>
+    <input id="v-id" placeholder="貼上剛剛上傳回傳的 evidence id" />
+    <button onclick="verifyEvidence()">驗證雜湊是否一致</button>
+    <div class="result" id="v-result">尚未驗證</div>
+  </div>
+
+  <div class="card full">
+    <h2><span class="step-num">5</span>Agent 產生申請書草稿</h2>
+    <label>爭議事件描述</label>
+    <textarea id="d-summary">雇主自2026年5月起連續三個月未依約給付加班費，出勤紀錄與LINE對話可佐證加班事實。</textarea>
+    <label>證據 ID（逗號分隔，可留空）</label>
+    <input id="d-evidence-ids" placeholder="evidence_id_1,evidence_id_2" />
+    <button onclick="draftApplication()">產生草稿</button>
+    <div class="result" id="d-result">尚未產生</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step-num">6</span>Policy Gate：本人確認</h2>
+    <label>Application ID</label>
+    <input id="ap-id" placeholder="貼上申請書 id" />
+    <label>本人確認字串（模擬簽名/OTP）</label>
+    <input id="ap-confirm" value="王小明本人確認送出-2026" />
+    <button onclick="approveApplication()">確認送出</button>
+    <div class="result" id="ap-result">尚未確認</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step-num">7</span>Agent 協助送件</h2>
+    <label>Application ID</label>
+    <input id="s-id" placeholder="貼上申請書 id" />
+    <button onclick="submitApplication()">送出申請</button>
+    <div class="result" id="s-result">尚未送出</div>
+  </div>
+
+  <div class="card full">
+    <h2>📜 稽核軌跡（Audit Log，雜湊鏈）</h2>
+    <button onclick="loadAuditLog()">重新整理稽核軌跡</button>
+    <button onclick="verifyAuditLog()">驗證整條鏈是否被竄改</button>
+    <div class="result" id="audit-verify-result"></div>
+    <div id="audit-log" style="margin-top:10px;"></div>
+  </div>
+
+</div>
+
+<script>
+const API = ""; // same origin
+let state = { principalId: null, authorizationId: null };
+
+async function api(path, opts) {
+  const res = await fetch(API + path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw { status: res.status, data };
+  return data;
+}
+
+async function createPrincipal() {
+  try {
+    const body = { name: document.getElementById('p-name').value, email: document.getElementById('p-email').value };
+    const data = await api('/principals', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    state.principalId = data.id;
+    document.getElementById('p-result').textContent = JSON.stringify(data, null, 2);
+  } catch (e) { document.getElementById('p-result').textContent = 'Error: ' + JSON.stringify(e.data || e); }
+}
+
+async function createAuthorization() {
+  try {
+    if (!state.principalId) return alert('請先建立 Principal');
+    const scope = document.getElementById('a-scope').value.split(',').map(s => s.trim()).filter(Boolean);
+    const valid_hours = parseInt(document.getElementById('a-hours').value, 10);
+    const body = { principal_id: state.principalId, scope, valid_hours };
+    const data = await api('/authorizations', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    state.authorizationId = data.id;
+    document.getElementById('a-result').textContent = JSON.stringify(data, null, 2);
+  } catch (e) { document.getElementById('a-result').textContent = 'Error: ' + JSON.stringify(e.data || e); }
+}
+
+async function revokeAuthorization() {
+  try {
+    if (!state.authorizationId) return alert('尚無授權可撤銷');
+    const data = await api(`/authorizations/${state.authorizationId}/revoke`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ reason: '使用者於 Demo 中主動撤銷' }) });
+    document.getElementById('a-result').textContent = JSON.stringify(data, null, 2);
+  } catch (e) { document.getElementById('a-result').textContent = 'Error: ' + JSON.stringify(e.data || e); }
+}
+
+async function uploadEvidence() {
+  try {
+    if (!state.authorizationId) return alert('請先建立授權');
+    const fileInput = document.getElementById('e-file');
+    if (!fileInput.files.length) return alert('請選擇檔案');
+    const kind = document.getElementById('e-kind').value;
+    const form = new FormData();
+    form.append('file', fileInput.files[0]);
+    const url = `/evidence/upload?authorization_id=${state.authorizationId}&kind=${kind}`;
+    const data = await api(url, { method: 'POST', body: form });
+    document.getElementById('e-result').textContent = JSON.stringify(data, null, 2);
+    document.getElementById('v-id').value = data.id;
+  } catch (e) { document.getElementById('e-result').textContent = 'Error: ' + JSON.stringify(e.data || e); }
+}
+
+async function verifyEvidence() {
+  try {
+    const id = document.getElementById('v-id').value.trim();
+    if (!id) return alert('請輸入 evidence id');
+    const data = await api(`/evidence/${id}/verify`);
+    document.getElementById('v-result').textContent = JSON.stringify(data, null, 2);
+  } catch (e) { document.getElementById('v-result').textContent = 'Error: ' + JSON.stringify(e.data || e); }
+}
+
+async function draftApplication() {
+  try {
+    if (!state.authorizationId) return alert('請先建立授權');
+    const idsRaw = document.getElementById('d-evidence-ids').value.trim();
+    const evidence_ids = idsRaw ? idsRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const body = { authorization_id: state.authorizationId, evidence_ids, dispute_summary: document.getElementById('d-summary').value };
+    const data = await api('/applications/draft', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    document.getElementById('d-result').textContent = JSON.stringify(data, null, 2);
+    document.getElementById('ap-id').value = data.id;
+    document.getElementById('s-id').value = data.id;
+  } catch (e) { document.getElementById('d-result').textContent = 'Error: ' + JSON.stringify(e.data || e); }
+}
+
+async function approveApplication() {
+  try {
+    const id = document.getElementById('ap-id').value.trim();
+    if (!id) return alert('請輸入 application id');
+    const body = { principal_confirmation: document.getElementById('ap-confirm').value };
+    const data = await api(`/applications/${id}/approve`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    document.getElementById('ap-result').textContent = JSON.stringify(data, null, 2);
+  } catch (e) { document.getElementById('ap-result').textContent = 'Error: ' + JSON.stringify(e.data || e); }
+}
+
+async function submitApplication() {
+  try {
+    const id = document.getElementById('s-id').value.trim();
+    if (!id) return alert('請輸入 application id');
+    const data = await api(`/applications/${id}/submit`, { method: 'POST' });
+    document.getElementById('s-result').textContent = JSON.stringify(data, null, 2);
+  } catch (e) { document.getElementById('s-result').textContent = 'Error: ' + JSON.stringify(e.data || e); }
+}
+
+async function loadAuditLog() {
+  try {
+    const data = await api('/audit-log');
+    const container = document.getElementById('audit-log');
+    container.innerHTML = data.map(e => `
+      <div class="audit-entry">
+        <span class="actor">#${e.seq} [${e.actor}]</span> ${e.action}<br/>
+        <small>${e.detail}</small><br/>
+        <small style="color:#5a7a99">hash: ${e.entry_hash.slice(0,16)}... prev: ${e.prev_hash.slice(0,16)}...</small>
+      </div>`).join('');
+  } catch (e) { alert('Error: ' + JSON.stringify(e.data || e)); }
+}
+
+async function verifyAuditLog() {
+  try {
+    const data = await api('/audit-log/verify');
+    const el = document.getElementById('audit-verify-result');
+    el.innerHTML = data.valid
+      ? `<span class="badge ok">✓ 完整無竄改，共 ${data.total_entries} 筆</span>`
+      : `<span class="badge warn">✗ 發現異常於 seq=${data.broken_at_seq}：${data.reason}</span>`;
+  } catch (e) { alert('Error: ' + JSON.stringify(e.data || e)); }
+}
+</script>
+</body>
+</html>
